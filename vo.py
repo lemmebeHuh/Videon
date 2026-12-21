@@ -48,13 +48,13 @@ def to_wav24k_mono(data, path):
     print(f"{path}: {len(x) / SR:.2f}s")
 
 
-def tts(text, path, voice="Charon"):
+def tts(text, path, voice="Charon", style=STYLE):
     r = client().interactions.create(
         model=MODEL,
         input=[{"type": "user_input", "content": [{
             "type": "text",
             "text": text,
-            "annotations": [{"type": "speech_metadata", "style": STYLE}],
+            "annotations": [{"type": "speech_metadata", "style": style}],
         }]}],
         response_format={"type": "audio"},
         generation_config={"speech_config": [{"voice": voice}]},
