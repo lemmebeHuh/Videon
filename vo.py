@@ -27,7 +27,7 @@ def client():
     global _client
     if _client is None:
         from google import genai
-        _client = genai.Client(http_options={"api_version": "v1beta"})
+        _client = genai.Client(http_options={"api_version": "v1beta", "timeout": 90_000})
     return _client
 
 
@@ -85,4 +85,12 @@ if __name__ == "__main__":
         for v in SAMPLE_VOICES: tts(VO_TEXT[5], f"samples/{v.lower()}_cta.wav", v)
     elif cmd == "generate":
         v = sys.argv[2]
-        for k, line in VO_TEXT.items(): tts(line, f"vo/scene{k}.wav", v)
+        only = [int(a) for a in sys.argv[3:]] or list(VO_TEXT)  # e.g. generate Algieba 4 5
+        for k in only:
+            for attempt in range(3):
+                try:
+                    tts(VO_TEXT[k], f"vo/scene{k}.wav", v); break
+                except Exception as e:
+                    print(f"scene{k} attempt {attempt + 1} failed: {str(e)[:150]}")
+            else:
+                sys.exit(f"scene{k} failed")
