@@ -532,6 +532,21 @@ def encode(out, scale=1., crf=18, with_vo=True):
     os.replace('tmp.mp4', out)
 
 
+def thumbnail(path='thumbnail.jpg'):
+    """TikTok cover, 1080x1920. Key content kept inside the safe zone and the
+    centred 3:4 crop TikTok uses on the profile grid (y 240-1680)."""
+    im = BD.copy()
+    for i, (w_, c) in enumerate([('Kamu', LT), ('request,', LT), ('kami', RED), ('gerak.', RED)]):
+        text(im, 120, 380 + i * 140 + (20 if i > 1 else 0), w_, 136, c, w='Bold')
+    sc = .78  # smaller bike, fitted under the headline
+    for pts, st, du in BK:
+        im = draw_path(im, [(120 + (x - 150) * sc, 1000 + (y - 930) * sc) for x, y in pts], 1, LT, 8)
+    d = ImageDraw.Draw(im)
+    d.line([(120, 1310), (780, 1310)], fill=mix(DK, LT, .25), width=2)
+    text(im, 120, 1340, 'Run · Walk · Ride by request', 40, mix(DK, LT, .6), w='Medium')
+    im.save(path, quality=92)
+
+
 def report():
     print('VO:', 'found' if VO else 'missing (placeholder timing)')
     for i in range(5):
@@ -543,5 +558,6 @@ if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else 'render'
     report()
     if mode == 'stills': stills()
+    elif mode == 'thumb': thumbnail()
     elif mode == 'preview': encode('preview.mp4', scale=.5, crf=23)
     elif mode == 'render': encode('midrunners-motion-30s.mp4')
