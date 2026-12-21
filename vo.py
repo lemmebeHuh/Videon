@@ -1,0 +1,75 @@
+"""Gemini TTS voice-over.
+
+  python vo.py voices              # list voices + gender (client.voices.list())
+  python vo.py samples             # CTA line in Charon and Algieba -> samples/
+  python vo.py generate Charon     # vo/scene1.wav .. vo/scene5.wav with the chosen voice
+
+API key comes from the GEMINI_API_KEY environment variable (never written in code).
+"""
+import base64, io, os, sys, wave
+import numpy as np
+from scipy import signal
+
+MODEL = "gemini-3.8-flash-tts"
+SR = 24000
+STYLE = ("Bahasa Indonesia santai dan natural, tenang, percaya diri, nada rendah, bukan gaya announcer. "
+         "Ucapkan 'Midrunners' dalam bahasa Inggris (mid-RAN-ners) dan 'pace' dalam bahasa Inggris (peis).")
+SAMPLE_VOICES = ["Charon", "Algieba"]
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from render import VO_TEXT  # single source of truth for the script
+
+
+def client():
+    from google import genai
+    return genai.Client()
+
+
+def to_wav24k_mono(data, path):
+    """API may return a WAV container or raw PCM16; normalise to 24 kHz mono WAV."""
+    if data[:4] == b"RIFF":
+        with wave.open(io.BytesIO(data)) as w:
+            sr, ch = w.getframerate(), w.getnchannels()
+            x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float)
+        if ch > 1: x = x.reshape(-1, ch).mean(1)
+    else:
+        sr, x = SR, np.frombuffer(data, np.int16).astype(float)
+    if sr != SR: x = signal.resample_poly(x, SR, sr)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(np.clip(x, -32768, 32767).astype(np.int16).tobytes())
+    print(f"{path}: {len(x) / SR:.2f}s")
+
+
+def tts(text, path, voice="Charon"):
+    r = client().interactions.create(
+        model=MODEL,
+        input=[{"type": "user_input", "content": [{
+            "type": "text",
+            "text": text,
+            "annotations": [{"type": "speech_metadata", "style": STYLE}],
+        }]}],
+        response_format={"type": "audio"},
+        generation_config={"speech_config": [{"voice": voice}]},
+    )
+    to_wav24k_mono(base64.b64decode(r.output_audio.data), path)
+
+
+def voices():
+    for v in client().voices.list():
+        d = v if isinstance(v, dict) else getattr(v, "__dict__", {})
+        name = d.get("name") or getattr(v, "name", v)
+        if any(s in str(name) for s in SAMPLE_VOICES) or "-a" in sys.argv:
+            print(name, {k: val for k, val in d.items() if k != "name"})
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "samples"
+    if cmd == "voices":
+        voices()
+    elif cmd == "samples":
+        for v in SAMPLE_VOICES: tts(VO_TEXT[5], f"samples/{v.lower()}_cta.wav", v)
+    elif cmd == "generate":
+        v = sys.argv[2]
+        for k, line in VO_TEXT.items(): tts(line, f"vo/scene{k}.wav", v)

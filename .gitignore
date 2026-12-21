@@ -1,0 +1,7 @@
+.env
+__pycache__/
+a.wav
+tmp.mp4
+*.mp4
+stills.jpg
+samples/
