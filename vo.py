@@ -20,9 +20,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from render import VO_TEXT  # single source of truth for the script
 
 
+_client = None
+
+
 def client():
-    from google import genai
-    return genai.Client()
+    global _client
+    if _client is None:
+        from google import genai
+        _client = genai.Client(http_options={"api_version": "v1beta"})
+    return _client
 
 
 def to_wav24k_mono(data, path):
@@ -57,11 +63,18 @@ def tts(text, path, voice="Charon"):
 
 
 def voices():
-    for v in client().voices.list():
-        d = v if isinstance(v, dict) else getattr(v, "__dict__", {})
-        name = d.get("name") or getattr(v, "name", v)
-        if any(s in str(name) for s in SAMPLE_VOICES) or "-a" in sys.argv:
-            print(name, {k: val for k, val in d.items() if k != "name"})
+    want = [v.lower() for v in SAMPLE_VOICES]
+    tok = None
+    while True:
+        r = client().voices.list(**({"page_token": tok} if tok else {}))
+        for v in r.voices: show_voice(v, want)
+        tok = r.next_page_token
+        if not tok: break
+
+
+def show_voice(v, want):
+        if v.id in want or "-a" in sys.argv:
+            print(f"{v.display_name:10} gender={v.gender:7} pitch={v.pitch:7} {v.description}")
 
 
 if __name__ == "__main__":
