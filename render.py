@@ -55,19 +55,50 @@ def load_wav(p):
     return x, sr
 
 
-def speech_info(x, sr):
-    """first/last voiced time and onsets that follow a pause"""
+def segments(x, sr, gap=.06, min_len=.06):
+    """voiced stretches separated by pauses >= gap seconds"""
     hop = int(sr * .01); n = len(x) // hop
     rms = np.sqrt((x[:n * hop].reshape(n, hop) ** 2).mean(1) + 1e-12)
     v = rms > rms.max() * 10 ** (-32 / 20)
-    idx = np.nonzero(v)[0]
-    on, gap = [], 99
+    segs, st, last, g = [], None, 0, 0
     for i in range(n):
         if v[i]:
-            if gap >= 12: on.append(i * .01)
-            gap = 0
-        else: gap += 1
-    return idx[0] * .01, (idx[-1] + 1) * .01, on
+            if st is None: st = i
+            elif g >= gap * 100: segs.append((st, last + 1)); st = i
+            last, g = i, 0
+        else: g += 1
+    segs.append((st, last + 1))
+    return [(a * .01, b * .01) for a, b in segs if (b - a) * .01 >= min_len]
+
+
+def align_words(text, segs):
+    """word start times: phrase starts (after , . ?) pinned to pauses via a
+    monotonic DP, words inside a phrase spread by syllables"""
+    ws = words(text); fr = word_fracs(text)
+    a, b = segs[0][0], segs[-1][1]
+    ph = [0] + [i + 1 for i, w in enumerate(ws[:-1]) if w[-1] in ',.?!' and sum(syl(x) for x in ws[i + 1:]) > 1]
+    est = [a + fr[i] * (b - a) for i in ph]
+    S = [s for s, _ in segs]; P, N, SKIP = len(ph), len(S), .8
+
+    @lru_cache(None)
+    def solve(j, lo):  # best (cost, matches) for phrases j.. using segments >= lo
+        if j == P: return 0., ()
+        c, m = solve(j + 1, lo); opts = [(c + SKIP, (None,) + m)]
+        for i in range(lo, N):
+            c, m = solve(j + 1, i + 1); opts.append((c + abs(S[i] - est[j]), (i,) + m))
+        return min(opts, key=lambda o: o[0])
+    match = (0,) + solve(1, 1)[1]
+    starts = [S[m] if m is not None else e for m, e in zip(match, est)]
+    out = [0.] * len(ws)
+    for p in range(P):
+        w0, w1 = ph[p], ph[p + 1] if p + 1 < P else len(ws)
+        t0 = starts[p]
+        nxt = starts[p + 1] if p + 1 < P else b + 1
+        t1 = max([e for s_, e in segs if s_ < nxt - 1e-6 and e > t0] or [t0 + .3])
+        sy = [syl(w) for w in ws[w0:w1]]; tot = sum(sy); acc = 0
+        for k, w in enumerate(range(w0, w1)):
+            out[w] = t0 + (t1 - t0) * acc / tot; acc += sy[k]
+    return out
 
 
 def build_timeline():
@@ -76,12 +107,8 @@ def build_timeline():
         fr = word_fracs(VO_TEXT[k]); p = f'{VO_DIR}/scene{k}.wav'
         if os.path.exists(p):
             x, sr = load_wav(p); vo[k] = (x, sr)
-            a, b, on = speech_info(x, sr); dur = len(x) / sr
-            ts = []
-            for f in fr:
-                e = a + f * (b - a)
-                near = min(on, key=lambda o: abs(o - e)) if on else e
-                ts.append(near if abs(near - e) < .3 else e)
+            dur = len(x) / sr
+            ts = align_words(VO_TEXT[k], segments(x, sr))
         else:  # placeholder estimate (~5 syllables/s) until VO exists
             ws = words(VO_TEXT[k])
             dur = sum(syl(w) for w in ws) / 5.0 + .25 * sum(w[-1] in ',.?!' for w in ws[:-1])
