@@ -489,7 +489,7 @@ def audio(out='a.wav', with_vo=True):
         env = smooth_env(np.abs(vo), .02, .35)
         env = np.minimum(1, env / (env.max() * .25 + 1e-9))
         sfx *= db(-9 * env)[:, None]
-        sfx *= db(-6)  # sit SFX under the voice
+        sfx *= db(-3)  # sit SFX under the voice (+3 dB vs first pass)
     mixd = sfx + vo[:, None] * .9
     mixd = mixd[:int(SR * DUR)]
 
