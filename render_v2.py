@@ -24,7 +24,7 @@ LINES = [
     ('hook1', "Nggak sempat?"),
     ('hook2', "Lagi sibuk?"),
     ('kami', "Biar kami yang gerak."),
-    ('rwr', "Run, walk, atau ride."),
+    ('rwr', "Mau lari, jalan, atau gowes?"),
     ('detail', "Atur jarak, pace, sama lokasinya."),
     ('req', "Kamu tinggal request,"),
     ('tim', "tim kami yang turun ke jalan."),
@@ -188,7 +188,7 @@ def B(t):
     return im
 
 
-def C_cuts(): return [t0('rwr') - .02, cw('rwr', 1) - .03, cw('rwr', 3) - .03]
+def C_cuts(): return [t0('rwr') - .02, cw('rwr', 2) - .03, cw('rwr', 4) - .03]  # Mau lari, | jalan, | atau gowes?
 
 
 def C(t):
@@ -199,7 +199,8 @@ def C(t):
     w = 660 * ease((lt - .05) / .3)
     if w > 1: poly(a, [(120, 975), (120 + w, 975)], bar, 14)
     im = Image.fromarray(a)
-    pop(im, 120, 560, word, fit(word, 290, 'Bold', 820), col, lt + .04, dur=.2)
+    wt = t - cw('rwr', 1) + .04 if i == 0 else lt + .04  # 'Run.' lands on 'lari'
+    pop(im, 120, 560, word, fit(word, 290, 'Bold', 820), col, wt, dur=.2)
     rise(im, 120, 1010, f'0{i + 1} / 03', 44, mix(bgc, col, .6), lt - .08, 'Medium')
     return im
 
@@ -295,7 +296,7 @@ PUSH = [SC[2][0], SC[4][0], SC[5][0]]
 
 def hits():
     h = [(cw('hook1', 0), .8, 0), (cw('hook1', 1), 1, 0), (SC[1][0], .6, 0), (cw('hook2', 1), .9, 0)]
-    h += [(c, 1, 0) for c in C_cuts()]
+    h += [(cw('rwr', 1), 1, 0)] + [(c, 1, 0) for c in C_cuts()[1:]]
     h += [(cw('detail', i), .35, 0) for i in (1, 2, 4)]
     h += [(cw('tim', 3), 1, .6), (cw('logo', 0) - .06, 1.6, 1), (cw('dm', 0) - .08, .7, 0)]
     return h
@@ -391,7 +392,7 @@ def audio(out='a_v2.wav'):
     add(cw('kami', 2), impact(.5, 1.3), .35, wet=.2)
 
     # C run / walk / ride
-    for i, c in enumerate(C_cuts()):
+    for i, c in enumerate([cw('rwr', 1)] + C_cuts()[1:]):
         swish(c, .2, .35, (-.3, 0, .3)[i]); add(c, impact(.7, 1.1 + .05 * i), .65, wet=.25); add(c, tick(), .2)
 
     # D details
@@ -476,6 +477,25 @@ def encode(out, scale=1., crf=18):
     os.replace('tmp_v2.mp4', out)
 
 
+def thumbnail(path='thumbnail_v2.jpg'):
+    """energetic cover: red full-bleed, bike with speed lines; key content inside
+    the safe zone and TikTok's centred 3:4 profile crop"""
+    a = np.array(BG['R'])
+    bx = 295
+    for y, ln, off in SPEED:
+        x0 = 40 + off % 160; x1 = min(x0 + ln, bx + 20)
+        if x1 > x0 + 40: poly(a, [(x0, y + 10), (x1, y + 10)], mix(RED, LT, .45), 5)
+    bike(a, bx, 985, .8, LT, .4)
+    im = Image.fromarray(a)
+    rise(im, 120, 370, 'Nggak sempat?', fit('Nggak sempat?', 84, 'Bold', 820), LT, 9)
+    for i, w_ in enumerate(['Biar kami', 'yang gerak.']):
+        rise(im, 120, 500 + i * 175, w_, fit(w_, 170, 'Bold', 840), DK, 9)
+    d = ImageDraw.Draw(im)
+    d.line([(120, 1310), (780, 1310)], fill=mix(RED, LT, .5), width=2)
+    rise(im, 120, 1340, 'Run · Walk · Ride by request', 40, LT, 9, 'Medium')
+    im.save(path, quality=92)
+
+
 def gen_vo(only):
     import vo
     for i, (k, txt) in enumerate(LINES):
@@ -499,3 +519,4 @@ if __name__ == '__main__':
     if mode == 'stills': stills()
     elif mode == 'preview': encode('preview_v2.mp4', scale=.5, crf=23)
     elif mode == 'render': encode('midrunners-v2.mp4')
+    elif mode == 'thumb': thumbnail()

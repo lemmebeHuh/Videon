@@ -37,7 +37,7 @@ VO dibuat per baris, lalu disambung rapat. Jeda antarbaris sekitar 0,05 sampai 0
 | A1 Hook (merah) | Kata menghantam satu per satu, zoom punch | Nggak / sempat? | Nggak sempat? |
 | A2 Hook (gelap) | Hard cut, stopwatch berputar cepat | Lagi / sibuk? | Lagi sibuk? |
 | B Janji (terang) | Push transition, sepeda melaju dengan speed lines | Biar kami / yang gerak. | Biar kami yang gerak. |
-| C Pilihan | Tiga hard cut: merah, gelap, terang | Run. / Walk. / Ride. | Run, walk, atau ride. |
+| C Pilihan | Tiga hard cut: merah, gelap, terang | Run. / Walk. / Ride. | Mau lari, jalan, atau gowes? (versi bahasa Inggris membuat TTS menggantung) |
 | D Detail (gelap) | Rute tergambar dengan titik bergerak, counter angka, label "contoh" | Jarak 10 km, Pace 6:30 /km, Lokasi Areamu | Atur jarak, pace, sama lokasinya. |
 | E Proses (terang) | Progress bar Request, Confirm, Gas. Kata "Gas." besar | Kamu tinggal request, / Tim kami turun ke jalan. | Kamu tinggal request, tim kami yang turun ke jalan. |
 | F CTA (gelap) | Logo slam dengan guncangan, tombol berdenyut | midrunners. Kamu request, kami gerak. DM sekarang | Midrunners. Kamu request, kami gerak. DM sekarang! |
@@ -45,7 +45,7 @@ VO dibuat per baris, lalu disambung rapat. Jeda antarbaris sekitar 0,05 sampai 0
 ## VO
 - Suara: **Algieba** (pria, nada rendah), sama dengan v1.
 - Style: Bahasa Indonesia santai, energik, tempo cepat, seperti kreator TikTok. Tetap natural dan bukan gaya announcer.
-- Pelafalan: "Midrunners" (mid-RAN-ners), "pace" (peis), dan "run, walk, ride" dalam bahasa Inggris.
+- Pelafalan: "Midrunners" (mid-RAN-ners) dan "pace" (peis).
 - Hening di awal dan akhir tiap file dipotong otomatis sebelum disambung.
 
 ## Audio
